@@ -1,0 +1,28 @@
+diff --git a/dist/build/copyTracedFiles.js b/dist/build/copyTracedFiles.js
+index 9701b0401e987ee7cd696873af9d15b751580c52..b349e859b735c99a608a81859c51c9eb8c72590f 100644
+--- a/dist/build/copyTracedFiles.js
++++ b/dist/build/copyTracedFiles.js
+@@ -225,7 +225,22 @@ File ${serverPath} does not exist
+         }
+         if (symlink) {
+             try {
+-                symlinkSync(symlink, to);
++                // Windows: Node autodetection uses type "file" when the target
++                // directory does not exist yet, producing links esbuild cannot
++                // traverse ("Access is denied"). Junctions stay valid once the
++                // destination is populated. See opennextjs-aws#1184.
++                if (process.platform === "win32") {
++                    const rawTarget = symlink.startsWith("\\\\?\\")
++                        ? symlink.slice(4)
++                        : symlink;
++                    const target = path.isAbsolute(rawTarget)
++                        ? rawTarget
++                        : path.resolve(path.dirname(to), rawTarget);
++                    symlinkSync(target, to, "junction");
++                }
++                else {
++                    symlinkSync(symlink, to);
++                }
+             }
+             catch (e) {
+                 if (e.code !== "EEXIST") {
