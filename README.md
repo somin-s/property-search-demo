@@ -6,6 +6,14 @@ Filter a sample housing catalogue and see how the selected criteria translate in
 
 Save the linked file as `index.html` and open it in a browser. Alternatively, download the repository ZIP and open `index.html`. Everything runs locally using synthetic examples.
 
+## Application source
+
+[SearchContext.tsx](src/SearchContext.tsx)
+
+Adapted from the React search provider with simplified listing types. The provider shares filters, loading state and results across components. Resetting clears the previous result set.
+
+The React source is independent of the standalone HTML demo. Run **npm install** and **npm run test:react** for strict type checks and rendering tests.
+
 ## What to try
 
 Choose Harbour and three bedrooms. Then limit the budget to under $500k. The empty result preserves your filters so you can relax one constraint.
