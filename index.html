@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-NZ">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property search</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f4f6f8; color: #172838; font: 16px/1.55 system-ui, sans-serif }
+  main { margin: 6vh auto; width: min(90%, 760px); border-top: 5px solid var(--accent) }
+  header { margin: 24px 0; color: var(--accent); font-weight: 650 }
+  h1 { font-size: clamp(1.9rem,5vw,3rem); line-height: 1.1; letter-spacing: -.04em; margin: 0 }
+  p { max-width: 64ch }
+  section { background: white; padding: clamp(16px,4vw,32px); border-radius: 12px; margin-top: 28px }
+  form { display: flex; flex-wrap: wrap; align-items: end; gap: 16px }
+  label { display: block; font-size: .93rem; font-weight: 550 }
+  select, input { accent-color: var(--accent); font: inherit }
+  select { display: block; max-width: 100%; margin-top: 6px; color: inherit; padding: 8px; border: 1px solid #a7b4bf; border-radius: 5px; background: white }
+  output { display: block; margin-top: 24px; border-top: 1px solid #d7e0e7; padding-top: 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--accent); font-weight: 600 }
+  footer { margin-top: 18px; font-size: .85rem; color: #516373 }
+</style>
+<main style="--accent: #126259">
+<header>property-search-demo &nbsp; / &nbsp; Eager-Tech</header>
+<h1>Property search</h1>
+<p>Filter a sample housing catalogue and see how the selected criteria translate into a URL query.</p>
+<section>
+<form id="controls">
+<label>Suburb<select name="suburb"><option value="">All</option><option>Harbour</option><option>Grove</option></select></label>
+<label>Bedrooms<select name="bedsMin"><option value="1">Any</option><option value="3">3+</option><option value="4">4+</option></select></label>
+<label>Budget<select name="priceRangeIdx"><option value="">All prices</option><option value="0">Under $500k</option><option value="1">$500k to under $750k</option><option value="2">$750k+</option></select></label>
+</form>
+<output id="result" aria-live="polite"></output>
+</section>
+<footer>Portfolio edition · Synthetic data · Runs locally</footer>
+</main>
+<script type="module">
+                           
+                 
+                       
+                  
+                   
+                   
+                   
+                
+                
+ 
+
+const PRICE_RANGES = [
+  { min: 0, max: 500000 },
+  { min: 500000, max: 750000 },
+  { min: 750000, max: undefined },
+]
+
+function paramsToFilters(params                                                      )                  {
+  const get = (key        )                     => {
+    if (params instanceof URLSearchParams) return params.get(key) ?? undefined
+    return params[key]
+  }
+
+  const filters                  = {}
+
+  const suburb = get('suburb')
+  if (suburb) filters.suburb = suburb
+
+  const propertyType = get('propertyType')
+  if (propertyType) filters.propertyType = propertyType
+
+  const bedsMin = get('bedsMin')
+  if (bedsMin) filters.bedsMin = Number(bedsMin)
+
+  const bathsMin = get('bathsMin')
+  if (bathsMin) filters.bathsMin = Number(bathsMin)
+
+  const priceRangeIdx = get('priceRangeIdx')
+  if (priceRangeIdx) {
+    const range = PRICE_RANGES[Number(priceRangeIdx)]
+    if (range) {
+      if (range.min !== undefined) filters.priceMin = range.min
+      if (range.max !== undefined) filters.priceMax = range.max
+    }
+  }
+
+  const q = get('q')
+  if (q) filters.query = q
+
+  const ids = get('ids')
+  if (ids) {
+    const parsed = ids
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    if (parsed.length > 0) filters.ids = parsed
+  }
+
+  return filters
+}
+
+                                                                       
+
+// The demo exposes suburb, bedroom count and budget.
+function findHomes(homes        , params                 ) {
+  const filters = paramsToFilters(params)
+  return homes.filter(home =>
+    (!filters.suburb || home.suburb === filters.suburb) &&
+    home.beds >= (filters.bedsMin ?? 0) &&
+    home.price >= (filters.priceMin ?? 0) &&
+    home.price < (filters.priceMax ?? Infinity)
+  )
+}
+
+const form = document.querySelector('#controls')
+const result = document.querySelector('#result')
+const homes = [
+  { id: 'A', suburb: 'Harbour', beds: 2, price: 465000 },
+  { id: 'B', suburb: 'Harbour', beds: 3, price: 640000 },
+  { id: 'C', suburb: 'Grove', beds: 3, price: 500000 },
+  { id: 'D', suburb: 'Grove', beds: 4, price: 750000 }
+]
+function render() {
+  const params = new URLSearchParams(new FormData(form))
+  const rows = findHomes(homes, params).map(home =>
+    home.suburb + '   ·   ' + home.beds + ' beds   ·   $' + home.price.toLocaleString('en-NZ'))
+  result.textContent = (rows.join('\n') || 'No matching homes') + '\n\n?' + params
+}
+form.addEventListener('change', render)
+render()
+</script>
+</html>
